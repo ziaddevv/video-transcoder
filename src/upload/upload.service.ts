@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { CreateUploadDto } from './dto/create-upload.dto';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-
+import { InjectQueue } from '@nestjs/bullmq';  
+import { Queue } from 'bullmq';  
 @Injectable()
 export class UploadService {
   private s3Client = new S3Client({
@@ -14,6 +15,7 @@ export class UploadService {
     },
     forcePathStyle: true, // Required for MinIO
   });
+  constructor(@InjectQueue('transcoding') private transcodingQueue: Queue) {}
 
   async create(createUploadDto: CreateUploadDto) {
     const fileName = createUploadDto.fileName;
@@ -34,6 +36,14 @@ export class UploadService {
       uploadUrl: url, // <--- The magic link
       method: 'PUT',
     };
+  }
+
+  async startTranscoding(fileName: string) {
+    await this.transcodingQueue.add('transcode', {
+      fileName: fileName,
+    });
+
+    return { message: 'Job added to queue', fileName };
   }
 
   findAll() {

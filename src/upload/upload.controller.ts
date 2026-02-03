@@ -11,6 +11,11 @@ export class UploadController {
     return this.uploadService.create(createUploadDto);
   }
 
+  @Post('transcode')
+  async transcode(@Body() data: { fileName: string }) {
+    return this.uploadService.startTranscoding(data.fileName);
+  }
+
   @Get()
   findAll() {
     return this.uploadService.findAll();
