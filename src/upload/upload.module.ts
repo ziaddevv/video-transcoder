@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { UploadService } from './upload.service';
 import { UploadController } from './upload.controller';
 import { BullModule } from '@nestjs/bullmq'; 
-
+import { UploadProcessor } from './upload.processor';
 @Module({
   imports: [
     BullModule.registerQueue({
@@ -10,6 +10,6 @@ import { BullModule } from '@nestjs/bullmq';
     }),
   ],
   controllers: [UploadController],
-  providers: [UploadService],
+  providers: [UploadService,UploadProcessor],
 })
 export class UploadModule {}
