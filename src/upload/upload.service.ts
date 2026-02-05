@@ -1,39 +1,46 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { CreateUploadDto } from './dto/create-upload.dto';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { InjectQueue } from '@nestjs/bullmq';  
-import { Queue } from 'bullmq';  
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+
 @Injectable()
 export class UploadService {
-  private s3Client = new S3Client({
-    region: 'us-east-1', // MinIO doesn't care, but SDK needs it
-    endpoint: 'http://127.0.0.1:9005', // Local MinIO API Port
-    credentials: {
-      accessKeyId: 'admin',
-      secretAccessKey: 'password123',
-    },
-    forcePathStyle: true, // Required for MinIO
-  });
-  constructor(@InjectQueue('transcoding') private transcodingQueue: Queue) {}
+  private s3Client: S3Client;
+  private bucket: string;
+
+  constructor(
+    @InjectQueue('transcoding') private transcodingQueue: Queue,
+    private configService: ConfigService,
+  ) {
+    this.bucket = this.configService.get<string>('S3_BUCKET');
+    this.s3Client = new S3Client({
+      region: this.configService.get<string>('S3_REGION'),
+      endpoint: this.configService.get<string>('S3_ENDPOINT'),
+      credentials: {
+        accessKeyId: this.configService.get<string>('S3_ACCESS_KEY'),
+        secretAccessKey: this.configService.get<string>('S3_SECRET_KEY'),
+      },
+      forcePathStyle: true,
+    });
+  }
 
   async create(createUploadDto: CreateUploadDto) {
     const fileName = createUploadDto.fileName;
-    
-    // 1. Create the command (The "Action" we want to allow)
+
     const command = new PutObjectCommand({
-      Bucket: 'videos',
+      Bucket: this.bucket,
       Key: fileName,
       ContentType: createUploadDto.fileType,
     });
 
-    // 2. Generate the Presigned URL (The "Permission Slip")
-    // This gives the frontend a temporary link to upload directly to MinIO
     const url = await getSignedUrl(this.s3Client, command, { expiresIn: 3600 });
 
     return {
       fileName,
-      uploadUrl: url, // <--- The magic link
+      uploadUrl: url,
       method: 'PUT',
     };
   }
