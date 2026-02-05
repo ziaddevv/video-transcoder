@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Transcoder</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎬 Video Transcoder</h1>
+      <p class="subtitle">Upload, transcode to HLS, stream in multiple resolutions</p>
+    </header>
+
+    <main>
+      <section class="upload-section">
+        <div class="upload-area" id="dropZone">
+          <div class="upload-icon">📁</div>
+          <h3>Drag & Drop Video</h3>
+          <p>or click to browse</p>
+          <input type="file" id="fileInput" accept="video/*" hidden>
+          <div class="file-info" id="fileInfo"></div>
+        </div>
+        <button class="btn-primary" id="uploadBtn" disabled>
+          <span class="btn-text">Upload & Transcode</span>
+          <span class="btn-loader" hidden></span>
+        </button>
+      </section>
+
+      <section class="jobs-section">
+        <div class="section-header">
+          <h2>📋 Transcoding Jobs</h2>
+          <button class="btn-secondary" id="refreshBtn">Refresh</button>
+        </div>
+        <div class="jobs-list" id="jobsList">
+          <div class="empty-state">No jobs yet. Upload a video to get started!</div>
+        </div>
+      </section>
+
+      <section class="player-section" id="playerSection" hidden>
+        <div class="section-header">
+          <h2>▶️ Video Player</h2>
+          <select id="qualitySelect" class="quality-select"></select>
+        </div>
+        <div class="video-container">
+          <video id="videoPlayer" controls></video>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
