@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CreateUploadDto } from './dto/create-upload.dto';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
@@ -46,14 +46,46 @@ export class UploadService {
   }
 
   async startTranscoding(fileName: string) {
-    await this.transcodingQueue.add('transcode', {
-      fileName: fileName,
-    });
+    const job = await this.transcodingQueue.add('transcode', { fileName });
 
-    return { message: 'Job added to queue', fileName };
+    return { message: 'Job added', jobId: job.id, fileName };
   }
 
   findAll() {
     return `This action returns all uploads`;
+  }
+
+  async getTranscodingJobs() {
+    const jobs = await this.transcodingQueue.getJobs(['waiting', 'active', 'completed', 'failed']);
+    return Promise.all(jobs.map(async (job) => ({
+      id: job.id,
+      name: job.name,
+      data: job.data,
+      status: await job.getState(),
+      progress: job.progress,
+      timestamp: job.timestamp,
+    })));
+  }
+
+  async getTranscodingJob(jobId: string) {
+    const job = await this.transcodingQueue.getJob(jobId);
+    if (!job) {
+      throw new NotFoundException('Job not found');
+    }
+    return {
+      id: job.id,
+      name: job.name,
+      data: job.data,
+      status: await job.getState(),
+      progress: job.progress,
+      timestamp: job.timestamp,
+      finishedOn: job.finishedOn,
+      failedReason: job.failedReason,
+    };
+  }
+
+  async deleteTranscodingJob(jobId: string) {
+    await this.transcodingQueue.remove(jobId);
+    return { message: 'Job removed from queue', jobId };
   }
 }

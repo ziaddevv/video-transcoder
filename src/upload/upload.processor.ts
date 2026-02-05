@@ -58,11 +58,14 @@ export class UploadProcessor extends WorkerHost {
     try {
       console.log('Downloading raw file...');
       await this.downloadFile(this.bucket, fileName, localInputPath);
+      await job.updateProgress(10);
 
       console.log('Converting to multi-resolution HLS...');
-      for (const resolution of RESOLUTIONS) {
+      for (let i = 0; i < RESOLUTIONS.length; i++) {
+        const resolution = RESOLUTIONS[i];
         console.log(`Processing ${resolution.name}...`);
         await this.runFFmpegHLS(localInputPath, outputDir, resolution);
+        await job.updateProgress(10 + ((i + 1) * 20));
       }
 
       console.log('Generating master playlist...');
@@ -70,6 +73,7 @@ export class UploadProcessor extends WorkerHost {
 
       console.log('Uploading HLS segments...');
       await this.uploadDirectory(outputDir, baseName);
+      await job.updateProgress(100);
 
       console.log(`[Success] Multi-resolution HLS generated at: ${baseName}/master.m3u8`);
     } catch (error) {
